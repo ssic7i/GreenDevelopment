@@ -7,7 +7,7 @@ python3 -B -m unittest discover -s tests -v
 DEV_WORKFLOW_NATIVE_SMOKE=1 python3 -B -m unittest discover -s tests -v
 ```
 
-The ordinary suite skips five native subprocess cases. The opt-in suite exercises those too, without starting Docker/mobile devices. Native platform creation and app cleanup are represented by controlled command responses; do not report them as real application build evidence.
+The ordinary suite skips seven native subprocess cases and one APK smoke case. The opt-in process suite exercises those seven too, without starting Docker/mobile devices. To also exercise real APK inspection and retirement, set `DEV_WORKFLOW_APK_SMOKE_APK` to an existing debuggable APK; the test operates only on temporary copies, checks the original hash and needs installed Android build-tools (`aapt2`). Native platform creation and app cleanup are represented by controlled command responses; do not report them as real application build evidence.
 
 An optional live Docker smoke test needs an already-local image ID containing `/bin/sh`:
 

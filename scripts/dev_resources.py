@@ -22,6 +22,7 @@ from resource_core import command, Store, Unsafe, canonical, process_identity, r
 from docker_resources import cleanup_docker, prepare_docker, setup_docker
 from mobile_resources import cleanup_devices, prepare_mobile, setup_device
 from command_guard import is_read_only_shell
+from apk_retention import prune_debug_apks, repair_retirements
 
 
 class Interrupted(Exception):
@@ -38,7 +39,10 @@ def summarize(store,record):
             'command_exit':record.get('command_exit'),'work':str(store.work(record)),
             'remaining_bytes':tree_size(store.work(record)), 'evidence':str(store.evidence(record)),
             'blocked':record.get('blocked',[]),'artifacts':record['artifacts'],
-            'device_selection':record.get('device_selection')}
+            'device_selection':record.get('device_selection'),
+            'retired_debug_apks':record.get('retired_debug_apks',[]),
+            'retired_debug_bytes':record.get('retired_debug_bytes',0),
+            'debug_retention_warnings':record.get('debug_retention_warnings',[])}
 
 
 def finalize(store,record):
@@ -55,6 +59,7 @@ def finalize(store,record):
         except (Unsafe,OSError) as exc: record['blocked'].append(str(exc))
     record['status']='blocked' if record['blocked'] else 'cleaned'
     store.save(record)
+    prune_debug_apks(store,record)
     write_json(store.evidence(record)/'summary.json',summarize(store,record))
     return not record['blocked']
 
@@ -187,11 +192,14 @@ def run_task(store,args):
 def recover(store,*,session=None,repo=None):
     reports=[]
     for record in store.records():
-        if record['status']=='cleaned': continue
         if session is not None and record['session']!=session: continue
         if repo is not None and record['repo']!=str(Path(repo).resolve()): continue
+        if record['status']=='cleaned' and not record.get('retired_debug_apks') and not any(a.get('debug_apk') for a in record['artifacts']): continue
         try:
             with store.lock('run-'+record['id']):
+                # Retirement may have updated this record while we waited for
+                # the lock; never overwrite its receipt with the earlier copy.
+                record=store.load(record['id'])
                 pid=record.get('runner_pid')
                 if pid:
                     current=process_identity(pid)
@@ -201,7 +209,12 @@ def recover(store,*,session=None,repo=None):
                 for child in record.get('processes',[]):
                     if process_identity(child['pid']) is not None or group_pids(child['pid']):
                         raise Unsafe('A recorded process still exists; recovery will not signal it')
-                finalize(store,record)
+                if record['status']=='cleaned':
+                    repair_retirements(store,record)
+                    prune_debug_apks(store,record)
+                    write_json(store.evidence(record)/'summary.json',summarize(store,record))
+                else:
+                    finalize(store,record)
                 reports.append(summarize(store,record))
         except Unsafe as exc:
             reports.append({**summarize(store,record),'status':'blocked','blocked':[str(exc)]})

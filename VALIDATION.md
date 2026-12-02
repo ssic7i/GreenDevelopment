@@ -1,4 +1,18 @@
-# GreenDevelopment validation — 0.3.4
+# GreenDevelopment validation — 0.3.5
+
+## Debug APK retention (2026-12-02)
+
+The old runner removed disposable work but kept all requested evidence forever. Version 0.3.5 gives newly classified intermediate debug APKs a replacement policy. Reports, releases, deliberate delivery copies and legacy receipts remain protected. The latest successful build and the highest successful version survive per application/module/variant/split. Unknown metadata, missing inspection tools, busy processes, changed hashes and symlinks preserve files and produce warnings.
+
+A failing requirement test first reproduced accumulation. The final full suite passed **99/99 tests**, including seven native process cases and the new native APK case, through the installed resource runner. The native APK case used temporary copies of an existing debug APK with real installed `aapt2` and `lsof`; the original hash, latest copy, release control and report control survived. No application was rebuilt and no mobile device was created or booted. The runner receipt recorded successful cleanup and zero remaining work bytes.
+
+Regression coverage includes application/variant/split separation, failed replacements, blocked cleanup, higher versions, repeated downgrades, legacy receipts, changed hashes, symlinks, active/open files, and signed recovery after interrupted deletion or summary writing. Review identified downgrade accumulation, public recovery skipping cleaned records, interrupted byte accounting, stale records before lock acquisition and cross-session repair; fixes cover these paths. Direct receipt repair never performs an outstanding unlink: normal pruning must recheck both latest/highest survivors before deleting a still-present file. Retired bytes are derived from committed receipts, not a promise about APFS physical free space.
+
+The policy is forward-only: historical artifacts without signed APK classification are not adopted. Metadata v3 and conventional Gradle debug locations are supported; other formats/locations remain protected. Full Gradle builds, store release, and remote CI are outside this local check. Installation and hook-trust observations belong in an external receipt so verification does not change installed fingerprints.
+
+All three skill frontmatter validations passed with the official local validator and an already-installed YAML library. Python syntax, plugin/catalog/hook JSON, internal documentation links, manifest layout and whitespace checks passed. Independent review approved the final diff after the recovery regressions were added.
+
+## Historical 0.3.4 validation
 
 Executed on 2026-11-18. Version 0.3.4 fixes false blocks of file reading/search commands. It has not been published. Native host evidence from 0.3.3 remains recorded below; the new executable package requires a fresh hook trust review. Final local installation receipts are kept outside the installed package to preserve its fingerprint.
 

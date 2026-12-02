@@ -68,7 +68,7 @@ The runner assigns names/tags/ownership labels and verifies them before cleanup.
 
 Repeat `--retain` for required patterns relative to task work. Receipts include command exit status, cleanup status, evidence paths, artifact hashes, blockers and device selection. Missing required artifacts fail an otherwise successful run.
 
-Logs, signed records and retained outputs live under the host's `PLUGIN_DATA/resources`, or the standalone default `~/.local/share/dev-workflow-resources`. Evidence is durable and is not automatically pruned. Inspect the reported `summary.json` and `command.log`.
+Logs, signed records and retained outputs live under the host's `PLUGIN_DATA/resources`, or the standalone default `~/.local/share/dev-workflow-resources`. Reports, releases and explicit delivery copies remain durable. After a successful replacement, older verified intermediate debug APKs for the same application/module/variant/split may be retired. The latest successful build and higher version codes remain. See the [retention policy](../skills/resource-lifecycle/references/runner.md) for eligibility, protected legacy outputs and retirement receipts. Inspect `summary.json`, including `debug_retention_warnings`, and `command.log`.
 
 ```sh
 python3 -B "$GREEN_DEVELOPMENT_ROOT/scripts/dev_resources.py" status --session terminal-check

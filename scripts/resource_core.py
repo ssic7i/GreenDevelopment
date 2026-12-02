@@ -282,8 +282,15 @@ def retain(store, record, patterns, success):
         checksum = digest(source)
         if digest(target) != checksum:
             raise Unsafe(f'Retention verification failed: {source}')
-        entry = {'path': str(target), 'sha256': checksum, 'bytes': target.stat().st_size}
-        if entry not in record['artifacts']:
+        if not any(a['path'] == str(target) for a in record['artifacts']):
+            entry = {'path': str(target), 'sha256': checksum, 'bytes': target.stat().st_size}
+            from apk_retention import inspect_debug_apk
+            try:
+                info = inspect_debug_apk(source, work)
+                if info is not None:
+                    entry['debug_apk'] = info
+            except (Unsafe, OSError, ValueError, TypeError, KeyError, AttributeError) as exc:
+                record.setdefault('debug_retention_warnings', []).append(f'{relative}: {exc}')
             record['artifacts'].append(entry)
     record['retention_complete'] = True
     store.save(record)
